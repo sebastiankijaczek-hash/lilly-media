@@ -13,6 +13,7 @@ Usage:
   python3 bsky_poster.py            # post everything that is due
   python3 bsky_poster.py --dry-run  # log in, show what is due, post nothing
   python3 bsky_poster.py --list     # show the whole schedule and its status
+  python3 bsky_poster.py --check    # test the login only, post nothing
 """
 import json
 import os
@@ -133,6 +134,8 @@ def main():
         return
 
     due = [e for e in schedule if entry_id(e) not in state and entry_time(e) <= now]
+    if "--check" in sys.argv:
+        due = due or [None]  # force a login test
     if not due:
         return
     cfg = load_json(CONFIG, None)
@@ -143,6 +146,10 @@ def main():
                    {"identifier": cfg["handle"], "password": cfg["app_password"]})
     token, did = session["accessJwt"], session["did"]
     log(f"logged in as {session['handle']}")
+    due = [e for e in due if e is not None]
+    if "--check" in sys.argv:
+        log(f"check OK, {len(due)} post(s) due now")
+        return
 
     for e in sorted(due, key=entry_time):
         eid = entry_id(e)
